@@ -1,0 +1,19 @@
+services:
+  mongodb:
+    image: mongo:8
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports: ["${MONGODB_PORT:-27017}:27017"]
+    volumes: ["mongodb_data:/data/db"]
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping').ok\" localhost:27017/test"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  mongo-init-replica:
+    image: mongo:8
+    depends_on:
+      mongodb: { condition: service_healthy }
+    restart: "no"
+    command: ["mongosh", "mongodb://mongodb:27017/admin", "--eval", "try { rs.status() } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}) }"]
+volumes:
+  mongodb_data:
